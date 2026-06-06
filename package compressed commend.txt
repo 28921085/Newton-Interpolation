@@ -1,0 +1,1 @@
+pyinstaller -F -w --clean --strip --upx-dir=D:upx-5.1.1-win64 time_convert.py
