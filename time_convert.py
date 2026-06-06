@@ -2,91 +2,109 @@ import tkinter as tk
 from tkinter import messagebox
 
 
+# 功能 1：天/時/分/秒 -> 總秒數
 def convert_to_seconds():
     try:
-        # 取得輸入值，若為空字串則預設為 0
         days = int(entry_days.get() or 0)
         hours = int(entry_hours.get() or 0)
         minutes = int(entry_minutes.get() or 0)
         seconds = int(entry_seconds.get() or 0)
 
-        # 檢查是否輸入負數
         if days < 0 or hours < 0 or minutes < 0 or seconds < 0:
             raise ValueError("數值不能為負數")
 
-        # 計算總秒數
-        total_seconds = (
-            (days * 24 * 365)  # 這裡原邏輯有誤，1天應該是 24 小時
-            # 修正計算公式：
-            # 天轉換成秒: days * 24 * 60 * 60
-            # 小時轉換成秒: hours * 60 * 60
-            # 分鐘轉換成秒: minutes * 60
-        )
+        total_seconds = (days * 86400) + (hours * 3600) + (minutes * 60) + seconds
+        label_sec_result.config(text=f"總秒數：{total_seconds:,} 秒", fg="#1b5e20")
 
-        total_seconds = (
-            (days * 24 * 60 * 60)
-            + (hours * 60 * 60)
-            + (minutes * 60)
-            + seconds
-        )
-
-        # 顯示結果
-        label_result.config(text=f"總秒數：{total_seconds:,} 秒", fg="#1b5e20")
-
-    except ValueError as e:
-        # 錯誤處理（例如輸入了文字或負數）
+    except ValueError:
         messagebox.showerror("輸入錯誤", "請輸入有效的正整數！")
+
+
+# 功能 2：總秒數 -> 天/時/分/秒 (新功能)
+def convert_from_seconds():
+    try:
+        total_seconds = int(entry_total_sec.get() or 0)
+
+        if total_seconds < 0:
+            raise ValueError("秒數不能為負數")
+
+        # 計算天、時、分、秒
+        days = total_seconds // 86400
+        remainder = total_seconds % 86400
+        hours = remainder // 3600
+        remainder %= 3600
+        minutes = remainder // 60
+        seconds = remainder % 60
+
+        # 更新顯示結果
+        result_text = f"{days} 天 {hours} 小時 {minutes} 分鐘 {seconds} 秒"
+        label_time_result.config(text=result_text, fg="#0d47a1")
+
+    except ValueError:
+        messagebox.showerror("輸入錯誤", "請輸入有效的正整數秒數！")
 
 
 # 建立主視窗
 root = tk.Tk()
-root.title("時間轉換秒數計算器")
-root.geometry("350x280")
+root.title("時間與秒數雙向轉換器")
+root.geometry("380x480")  # 微調視窗大小以容納兩個功能
 root.resizable(False, False)
 
-# 設定統一的字型與間距
 font_style = ("Microsoft JhengHei", 11)
-pad_options = {"padx": 10, "pady": 8}
+pad_options = {"padx": 10, "pady": 5}
 
-# 建立輸入介面的容器
-frame = tk.Frame(root)
-frame.pack(pady=15)
+# ================= 區塊一：時間轉秒數 =================
+frame_to_sec = tk.LabelFrame(root, text=" 1. 時間 ➔ 轉為秒數 ", font=font_style, fg="#1b5e20", padx=10, pady=10)
+frame_to_sec.pack(fill="x", padx=15, pady=10)
 
-# 設定標籤與輸入框的設定檔
 fields = [("天：", "entry_days"), ("小時：", "entry_hours"), ("分鐘：", "entry_minutes"), ("秒：", "entry_seconds")]
-
 entries = {}
 
-# 動態產生輸入欄位
+# 改為 2x2 網格佈局，節省垂直空間
 for i, (label_text, name) in enumerate(fields):
-    lbl = tk.Label(frame, text=label_text, font=font_style)
-    lbl.grid(row=i, column=0, sticky="e", **pad_options)
-
-    entry = tk.Entry(frame, font=font_style, width=15, justify="center")
-    entry.grid(row=i, column=1, **pad_options)
-    entry.insert(0, "0")  # 預設值為 0
+    lbl = tk.Label(frame_to_sec, text=label_text, font=font_style)
+    lbl.grid(row=i // 2, column=(i % 2) * 2, sticky="e", **pad_options)
+    
+    entry = tk.Entry(frame_to_sec, font=font_style, width=8, justify="center")
+    entry.grid(row=i // 2, column=(i % 2) * 2 + 1, **pad_options)
+    entry.insert(0, "0")
     entries[name] = entry
 
-# 方便後續調用
 entry_days = entries["entry_days"]
 entry_hours = entries["entry_hours"]
 entry_minutes = entries["entry_minutes"]
 entry_seconds = entries["entry_seconds"]
 
-# 轉換按鈕
-btn_convert = tk.Button(
-    root,
-    text="開始轉換",
-    font=("Microsoft JhengHei", 11, "bold"),
-    bg="#0288d1",
-    fg="white",
-    command=convert_to_seconds,
+btn_to_sec = tk.Button(
+    frame_to_sec, text="轉換成秒數", font=("Microsoft JhengHei", 10, "bold"),
+    bg="#2e7d32", fg="white", command=convert_to_seconds
 )
-btn_convert.pack(pady=5)
+btn_to_sec.grid(row=2, column=0, columnspan=4, pady=10)
 
-# 結果顯示標籤
-label_result = tk.Label(root, text="總秒數：0 秒", font=("Microsoft JhengHei", 12, "bold"), fg="#555555")
-label_result.pack(pady=10)
+label_sec_result = tk.Label(frame_to_sec, text="總秒數：0 秒", font=("Microsoft JhengHei", 11, "bold"), fg="#555555")
+label_sec_result.grid(row=3, column=0, columnspan=4)
+
+
+# ================= 區塊二：秒數轉時間 (新功能) =================
+frame_from_sec = tk.LabelFrame(root, text=" 2. 秒數 ➔ 轉為時間 ", font=font_style, fg="#0d47a1", padx=10, pady=10)
+frame_from_sec.pack(fill="x", padx=15, pady=10)
+
+lbl_sec = tk.Label(frame_from_sec, text="請輸入總秒數：", font=font_style)
+lbl_sec.grid(row=0, column=0, sticky="e", **pad_options)
+
+entry_total_sec = tk.Entry(frame_from_sec, font=font_style, width=15, justify="center")
+entry_total_sec.grid(row=0, column=1, **pad_options)
+entry_total_sec.insert(0, "0")
+
+btn_from_sec = tk.Button(
+    frame_from_sec, text="轉換成時間", font=("Microsoft JhengHei", 10, "bold"),
+    bg="#1565c0", fg="white", command=convert_from_seconds
+)
+btn_from_sec.grid(row=1, column=0, columnspan=2, pady=10)
+
+label_time_result = tk.Label(frame_from_sec, text="0 天 0 小時 0 分鐘 0 秒", font=("Microsoft JhengHei", 11, "bold"), fg="#555555")
+label_time_result.grid(row=2, column=0, columnspan=2)
+
 
 # 啟動主程式循環
 root.mainloop()
